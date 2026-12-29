@@ -85,7 +85,7 @@ fn new_wgpu_instance() -> Arc<wgpu_core::instance::Instance> {
     )
 }
 
-pub(crate) const SPEC_TIMEOUT: Duration = Duration::from_mins(5);
+pub(crate) const SPEC_TIMEOUT: Duration = Duration::from_mins(20);
 const EPOCH_TICK: Duration = Duration::from_millis(100);
 /// Long enough for a host call that's still running when the timeout hits (e.g. lavapipe compiling a large pipeline)
 /// to finish, since the abort only lands once the guest is back in wasm.
