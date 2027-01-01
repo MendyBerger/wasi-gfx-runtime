@@ -1,16 +1,11 @@
-import "./polyfills";
 import { specs } from "./spec-list";
 import { runSpecTests } from "./run-single-spec";
-import type { SpecResult, listSpecs as listSpecsType, runSpecTests as runSpecTestsType } from "wasi-gfx:webgpu-cts/cts-tests";
+import type * as Guest from "starling:guest";
+import type { SpecResult } from "starling:types/wasi-gfx:webgpu-cts/imports";
 import { TestGroup, TestGroupBuilder } from "./cts/src/common/internal/test_group";
 import { Fixture } from "./cts/src/common/framework/fixture";
 
-interface CtsInterface {
-    listSpecs: typeof listSpecsType,
-    runSpecTests: typeof runSpecTestsType,
-}
-
-export const ctsTests: CtsInterface = {
+export const ctsTests: typeof Guest.ctsTests = {
     listSpecs(): string[] {
         return Object.keys(specs);
     },

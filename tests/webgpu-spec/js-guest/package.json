@@ -1,20 +1,21 @@
 {
     "type": "module",
     "scripts": {
-        "create-guest": "npm run generate-types && npm run generate-spec-list && npm run rollup && npm run jco",
+        "create-guest": "npm run generate-types && npm run generate-spec-list && npm run generate-starling-shim && npm run rollup && npm run componentize",
         "generate-spec-list": "node ./generate-spec-list.js",
+        "generate-starling-shim": "node ./generate-starling-shim.js",
         "rollup": "rollup --config ./rollup.config.js",
-        "jco": "mkdir -p out && jco componentize ./temp/tests.js --wit ../wit -n imports -o ./out/tests.wasm --backend qjs",
-        "generate-types": "rm -rf types && jco guest-types ../wit --out-dir=types",
+        "componentize": "mkdir -p out && starling-componentize -q -w ../wit -n imports --disable http componentize ./temp/tests.js -o ./out/tests.wasm",
+        "generate-types": "rm -rf types && mkdir types && starling-componentize -w ../wit -n imports --disable http types -o types/imports.d.ts",
         "check": "tsc --noEmit"
     },
     "dependencies": {
-        "@bytecodealliance/jco": "^1.42.0",
         "@rollup/plugin-node-resolve": "^16.0.3",
         "@rollup/plugin-typescript": "^12.1.1",
         "@wasi-gfx/js-webgpu": "^0.5.4",
         "@webgpu/types": "^0.1.70",
         "rollup": "^4.12.0",
+        "tslib": "^2.9.1",
         "typescript": "~5.2.2"
     }
 }

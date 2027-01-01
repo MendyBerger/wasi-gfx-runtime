@@ -7,7 +7,7 @@ import { stringifyPublicParamsUniquely } from "./cts/src/common/internal/query/s
 import { TestGroup, RunCase, IterableTest } from "./cts/src/common/internal/test_group";
 
 import { declareWebgpuGlobals } from "@wasi-gfx/js-webgpu/globals/webgpu";
-import type { CaseLog, CaseResult, CaseResultStatus, SpecResult, TestResult } from "wasi-gfx:webgpu-cts/cts-tests";
+import type { CaseLog, CaseResult, CaseResultStatus, SpecResult, TestResult } from "starling:types/wasi-gfx:webgpu-cts/imports";
 
 const log = new Logger();
 const query = "webgpu:placeholder:placeholder:*";
@@ -69,19 +69,20 @@ function buildCaseResult(name: string, result: LiveTestCaseResult): CaseResult {
         message: logs.map(l => l.message).join('\n\n'),
         stack: logs.map(l => l.stack).filter(s => s !== undefined).join('\n\n') || undefined,
     };
+    // StarlingMonkey passes an enum as its case index, and `isolatedModules` rules out naming the ambient const enum's members.
     let status: CaseResultStatus;
     switch (result.status) {
         case 'fail':
-            status = "failed";
+            status = 2; // failed
             break;
         case 'skip':
-            status = "skipped";
+            status = 3; // skipped
             break;
         case 'pass':
-            status = "passed";
+            status = 0; // passed
             break;
         case 'warn':
-            status = "warned";
+            status = 1; // warned
             break;
         default:
             throw new Error(name + "\n" + JSON.stringify(result));

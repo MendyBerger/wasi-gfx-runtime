@@ -71,9 +71,7 @@ async fn main() {
     let mut linker: Linker<runner::WorkloadState> = Linker::new(&engine);
 
     wasi_webgpu_wasmtime::add_to_linker(&mut linker).unwrap();
-    // The CTS polyfills timers with wasi:clocks@0.3.0, while the QuickJS runtime itself still imports wasi 0.2.
     wasmtime_wasi::p3::add_to_linker(&mut linker).unwrap();
-    wasmtime_wasi::p2::add_to_linker_async(&mut linker).unwrap();
 
     let component = Component::from_file(&engine, TEST_BINARY)
         .context("Test component file not found")

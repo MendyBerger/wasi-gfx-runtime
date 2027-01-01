@@ -68,6 +68,53 @@ jobs:
           echo "VK_DRIVER_FILES=$RUNNER_TEMP/icd.json" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$RUNNER_TEMP/mesa/lib/x86_64-linux-gnu/${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
+      # The guest is componentized with StarlingMonkey, which publishes no prebuilt componentizer yet, so it's built from a pinned commit and cached.
+      # The cache also holds the wasm-tools the guest build uses to read the WIT.
+      - name: Cache starling-componentize
+        id: starling-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/starling/bin
+          key: starling-componentize-${{ runner.os }}-319b23be062c0d9f37c461a889a38a4b9a2a5f00-wasm-tools-1.262.0
+
+      # The commit, toolchain, wasi-sdk and wasm-tools versions are the ones that commit's `.github/tool-versions.env` pins.
+      - name: Build starling-componentize
+        if: steps.starling-cache.outputs.cache-hit != 'true'
+        env:
+          STARLING_COMMIT: 319b23be062c0d9f37c461a889a38a4b9a2a5f00
+          STARLING_BETA: beta-2026-10-18
+          WASI_SDK_SHA256: b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4
+          WASM_TOOLS_SHA256: 655b8df67d54c3ef9b52fc237c4e94bbfbb5f5f43825245cb0940a7002a9ed65
+        run: |
+          set -e
+          sudo apt-get install -y build-essential python3 m4 libclang-dev llvm
+          rustup toolchain install "$STARLING_BETA" --profile minimal --target wasm32-wasip3
+
+          cd "$RUNNER_TEMP"
+          curl -L --fail --retry 5 --retry-all-errors -o wasi-sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+          echo "$WASI_SDK_SHA256  wasi-sdk.tar.gz" | sha256sum --check
+          mkdir wasi-sdk && tar -xzf wasi-sdk.tar.gz --strip-components=1 -C wasi-sdk
+
+          mkdir -p ~/starling/bin
+          curl -L --fail --retry 5 --retry-all-errors -o wasm-tools.tar.gz \
+            https://github.com/bytecodealliance/wasm-tools/releases/download/v1.262.0/wasm-tools-1.262.0-x86_64-linux.tar.gz
+          echo "$WASM_TOOLS_SHA256  wasm-tools.tar.gz" | sha256sum --check
+          tar -xzf wasm-tools.tar.gz --strip-components=1 -C ~/starling/bin wasm-tools-1.262.0-x86_64-linux/wasm-tools
+
+          git clone https://github.com/bytecodealliance/starlingmonkey-ng starlingmonkey
+          cd starlingmonkey
+          git checkout "$STARLING_COMMIT"
+          # Installs the toolchain its `rust-toolchain.toml` pins.
+          rustup toolchain install
+          PATH="$HOME/starling/bin:$PATH" WASI_SDK_PATH="$RUNNER_TEMP/wasi-sdk" ./scripts/build-runtime.sh
+          (cd componentize && STARLING_EMBED_RUNTIME="$PWD/../target/wasm32-wasip3/release/starling.wasm" \
+            cargo build --release --locked --bin starling-componentize)
+          cp target/release/starling-componentize ~/starling/bin/
+
+      - name: Add starling-componentize to PATH
+        run: echo "$HOME/starling/bin" >> "$GITHUB_PATH"
+
       - name: Run CTS
         run: xvfb-run -a cargo test --locked --release --test cts
 
